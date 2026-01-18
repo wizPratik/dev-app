@@ -1,0 +1,91 @@
+server:
+    port: 9080
+
+spring:
+    application:
+        name: order-service
+
+    datasource:
+        url: jdbc:h2:mem:orderdb
+        driver-class-name: org.h2.Driver
+        username: sa
+        password:
+
+    h2:
+        console:
+            enabled: true
+            path: /h2-console
+
+    jpa:
+        hibernate:
+            ddl-auto: create-drop
+        show-sql: false
+        properties:
+            hibernate:
+                format_sql: true
+
+    kafka:
+        bootstrap-servers: localhost:9092
+        consumer:
+            group-id: order-service
+            auto-offset-reset: earliest
+            key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+            value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+            properties:
+                spring.json.trusted.packages: "*"
+        producer:
+            key-serializer: org.apache.kafka.common.serialization.StringSerializer
+            value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+    boot:
+        admin:
+            client:
+                url: http://localhost:9084/admin
+                instance:
+                    name: ${spring.application.name}
+                    service-base-url: http://localhost:${server.port}
+
+grpc:
+    client:
+        payment:
+            host: localhost
+            port: 9090
+
+resilience4j:
+    circuitbreaker:
+        configs:
+            default:
+                slidingWindowSize: 10
+                failureRateThreshold: 50
+                waitDurationInOpenState: 10s
+                permittedNumberOfCallsInHalfOpenState: 3
+                automaticTransitionFromOpenToHalfOpenEnabled: true
+        instances:
+            paymentService:
+                baseConfig: default
+                recordExceptions:
+                    - io.grpc.StatusRuntimeException
+
+management:
+    endpoints:
+        web:
+            exposure:
+                include: "*"
+    endpoint:
+        health:
+            show-details: always
+    health:
+        circuitbreakers:
+            enabled: true
+    metrics:
+        tags:
+            application: ${spring.application.name}
+
+logging:
+    level:
+        root: INFO
+        com.example.order: DEBUG
+        org.springframework.kafka: INFO
+        io.grpc: INFO
+    pattern:
+        console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"

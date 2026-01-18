@@ -1,0 +1,28 @@
+server:
+    port: 9084
+
+spring:
+    application:
+        name: dashboard-service
+    boot:
+        admin:
+            ui:
+                title: "Microservices Monitoring Dashboard"
+                brand: "Order Management System"
+            context-path: /admin
+
+management:
+    endpoints:
+        web:
+            exposure:
+                include: "*"
+    endpoint:
+        health:
+            show-details: always
+
+logging:
+    level:
+        root: INFO
+        com.example.dashboard: DEBUG
+    pattern:
+        console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
